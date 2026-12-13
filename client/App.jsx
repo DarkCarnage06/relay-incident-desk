@@ -219,7 +219,15 @@ export default function App() {
               aria-label="Refresh incidents"
               title="Refresh incidents"
               disabled={loading}
-              onClick={() => refresh(item?._id)}
+              onClick={() =>
+                refresh(
+                  page === "Incidents" &&
+                    (selected ||
+                      window.matchMedia("(min-width: 801px)").matches)
+                    ? item?._id
+                    : undefined,
+                )
+              }
             >
               <RotateCw size={17} />
             </button>

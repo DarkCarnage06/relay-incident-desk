@@ -130,6 +130,9 @@ test("phone navigation and long content stay within the viewport", async ({
   desk,
 }) => {
   await desk.setViewportSize({ width: 320, height: 740 });
+  await button(desk, "Refresh incidents").click();
+  await expect(button(desk, "Refresh incidents")).toBeEnabled();
+  await expect(search(desk)).toBeVisible();
   await button(desk, /Elevated checkout/).click();
   await expect(detail(desk)).toBeVisible();
   await button(desk, "Edit").click();
@@ -142,6 +145,27 @@ test("phone navigation and long content stay within the viewport", async ({
   await button(desk, "Back to incidents").click();
   await expect(search(desk)).toBeVisible();
   expect(await desk.evaluate(() => document.body.scrollWidth)).toBe(320);
+});
+
+test("a draft follows its incident across mobile back, navigation and reload", async ({
+  desk,
+}) => {
+  await desk.setViewportSize({ width: 390, height: 844 });
+  const note = desk.getByLabel("Update note");
+  await button(desk, /Delayed password/).click();
+  await note.fill("Worker capacity is still limited.");
+  await button(desk, "Back to incidents").click();
+  await button(desk, /Elevated checkout/).click();
+  await expect(note).toHaveValue("");
+  await button(desk, "Services").click();
+  await button(desk, "Incidents").click();
+  await button(desk, /Delayed password/).click();
+  await desk.reload();
+  await expect(note).toHaveValue("Worker capacity is still limited.");
+  await button(desk, "Post update").click();
+  await expect(note).toHaveValue("");
+  await desk.reload();
+  await expect(note).toHaveValue("");
 });
 
 test("axe checks the workspace, report dialog and phone detail", async ({

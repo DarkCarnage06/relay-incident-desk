@@ -70,10 +70,32 @@ export function Event({ entry }) {
   );
 }
 
+// Details remounts for each incident. Keep unfinished notes scoped to that incident and tab.
+function useDraft(id) {
+  const key = "relay:note:" + id;
+  const [note, setNote] = useState(() => {
+    try {
+      return sessionStorage.getItem(key) ?? "";
+    } catch {
+      return "";
+    }
+  });
+  function change(value) {
+    setNote(value);
+    try {
+      if (value) sessionStorage.setItem(key, value);
+      else sessionStorage.removeItem(key);
+    } catch {
+      // Private browsing can disable storage. Editing still works in memory.
+    }
+  }
+  return [note, change];
+}
+
 function UpdateForm({ item, saved, refresh }) {
   const closed = isResolved(item);
   const [status, setStatus] = useState(closed ? "Investigating" : item.status);
-  const [note, setNote] = useState("");
+  const [note, setNote] = useDraft(item._id);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   // Refresh the action after a conflicting write, but keep this operator's draft.
@@ -115,6 +137,7 @@ function UpdateForm({ item, saved, refresh }) {
     <form onSubmit={submit} className="composer">
       <textarea
         aria-label="Update note"
+        readOnly={busy}
         required
         rows={2}
         maxLength={600}
