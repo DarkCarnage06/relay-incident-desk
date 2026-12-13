@@ -31,3 +31,16 @@ jobs:
       - run: npm run test:mongo
       - run: npx playwright install --with-deps chromium
       - run: npm run test:e2e
+      - name: Check dependency advisories
+        run: npm audit
+      - name: Preview a remediation patch for review
+        if: failure()
+        run: |
+          # Work on a disposable copy. Never install, execute or commit suggested changes.
+          mkdir "$RUNNER_TEMP/relay-review"
+          cp package.json package-lock.json "$RUNNER_TEMP/relay-review/"
+          cd "$RUNNER_TEMP/relay-review"
+          npm audit fix --package-lock-only --ignore-scripts --no-fund --force || true
+          for name in package.json package-lock.json; do
+            diff -u --label "a/$name" --label "b/$name" "$GITHUB_WORKSPACE/$name" "$name" || true
+          done
