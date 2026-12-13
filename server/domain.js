@@ -1,4 +1,3 @@
-import { randomBytes } from "node:crypto";
 import { isResolved, nextStages } from "../shared/rules.js";
 
 export class RequestError extends Error {
@@ -11,7 +10,7 @@ export class RequestError extends Error {
 export function openIncident(
   fields,
   now = new Date(),
-  id = "INC-" + randomBytes(4).toString("hex").toUpperCase(),
+  id = "INC-" + crypto.randomUUID().slice(0, 8).toUpperCase(),
 ) {
   return {
     _id: id,

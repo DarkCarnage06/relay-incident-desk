@@ -182,23 +182,33 @@ export default function App() {
             ))}
           </nav>
           <div className="row utilities">
-            <span
-              className="mode"
-              title={
-                mode === "demo"
-                  ? "Sample data resets on server restart"
-                  : "Local incident workspace"
-              }
-            >
-              <span className={"led " + (error ? "offline" : "")} />
-              {error
-                ? "Offline"
-                : mode === "demo"
-                  ? "Demo workspace"
-                  : mode
-                    ? "Connected"
-                    : "Connecting"}
-            </span>
+            {mode === "browser" ? (
+              <button
+                className="mode link"
+                onClick={() => setDialog("demo")}
+                title="About this demo and reset options"
+              >
+                <span className="led" /> Browser demo
+              </button>
+            ) : (
+              <span
+                className="mode"
+                title={
+                  mode === "demo"
+                    ? "Sample data resets on server restart"
+                    : "Local incident workspace"
+                }
+              >
+                <span className={"led " + (error ? "offline" : "")} />
+                {error
+                  ? "Offline"
+                  : mode === "demo"
+                    ? "Demo workspace"
+                    : mode
+                      ? "Connected"
+                      : "Connecting"}
+              </span>
+            )}
             <button
               aria-label="Keyboard shortcuts"
               title="Keyboard shortcuts"
@@ -294,7 +304,37 @@ export default function App() {
           <ActivityLog items={items} select={select} />
         )}
       </main>
-      {dialog === "keys" ? (
+      {dialog === "demo" ? (
+        <Modal title="Browser demo" close={() => setDialog(null)}>
+          <div className="editor">
+            <p>
+              This sample workspace saves changes in this browser only. Use
+              fictional data. Open the same incident in two tabs to try conflict
+              recovery.
+            </p>
+            <p>
+              Resetting restores all nine examples and clears your changes in
+              this browser and drafts in this tab.
+            </p>
+            <div className="actions">
+              <button className="outline" onClick={() => setDialog(null)}>
+                Cancel
+              </button>
+              <button
+                className="primary"
+                onClick={() =>
+                  api.reset().catch((e) => {
+                    setDialog(null);
+                    setError(e.message);
+                  })
+                }
+              >
+                Reset demo
+              </button>
+            </div>
+          </div>
+        </Modal>
+      ) : dialog === "keys" ? (
         <Modal title="Keyboard shortcuts" close={() => setDialog(null)}>
           <dl className="shortcuts">
             {[

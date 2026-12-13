@@ -1,5 +1,7 @@
 # Relay · Incident desk
 
+[Try the live demo](https://relay-incident-desk.vercel.app) · [Run with MongoDB](#run-with-mongodb) · [Test results](https://github.com/DarkCarnage06/relay-incident-desk/actions/workflows/ci.yml)
+
 Relay helps a small on-call team answer three questions during an outage. What broke? Who owns the next step? What has already been tried?
 
 Each incident keeps its current state, service, owner, severity and timestamped updates together. The queue stays beside the selected record on desktop. On a phone, the record opens in a dedicated view.
@@ -9,6 +11,10 @@ Each incident keeps its current state, service, owner, severity and timestamped 
 [View the phone layout](docs/mobile.png) · [Product scope](PRODUCT.md) · [API routes](server/app.js) · [Browser tests](tests/workflow.spec.js)
 
 ## Try it in a minute
+
+**On Vercel**, the public [browser demo](https://relay-incident-desk.vercel.app) opens immediately with nine sample incidents. Try the two-tab walkthrough below in one browser profile. Select **Browser demo → Reset demo** to start over. This build uses the same React components, schemas and incident logic with [browser-local storage](client/showcase.js). Visitors never share a writable database. To reproduce this build use `npm ci`, `npm run build -- --mode showcase` and `npx vite preview`.
+
+**For the full MERN application**, follow [Run with MongoDB](#run-with-mongodb). To try the Express API without setting up a database, use the local demo below.
 
 Use Node.js 22.13+ and npm. From the repository root, run the following commands.
 
@@ -89,7 +95,7 @@ Errors use an `error` string. Important responses include 400 for bad input, 404
 | `npm test` | Seven HTTP tests cover lifecycle, invalid input, malformed requests, stale forms, simultaneous writes, storage failure and example ordering. |
 | `npm run test:mongo` | One real MongoDB test checks persisted BSON dates, version matching, ordering and a second client read. It creates and removes a uniquely named collection in `relay_tests`. Override the URI with the environment variable `TEST_MONGODB_URI` for a dedicated test database. |
 | `npx playwright install chromium` | Downloads the browser once. |
-| `npm run build` followed by `npm run test:e2e` | Seven Chromium tests use isolated Express servers. They cover creation through reopening, search and filters, concurrent tabs, network recovery, narrow screens, draft recovery and axe checks. |
+| `npm run build` followed by `npm run test:e2e` | Seven Chromium tests cover creation through reopening, search and filters, concurrent tabs, network recovery, narrow screens, draft recovery and axe checks against isolated Express servers. An eighth test builds the public demo and verifies that changes persist, conflicting edits are caught, separate browser profiles stay isolated and reset works. |
 
 ### Bugs caught during development
 

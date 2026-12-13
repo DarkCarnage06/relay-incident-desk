@@ -1,3 +1,5 @@
+import { api as browserDemo } from "./showcase.js";
+
 async function request(path = "", method = "GET", body) {
   let response;
   try {
@@ -21,7 +23,7 @@ async function request(path = "", method = "GET", body) {
   return data;
 }
 
-export const api = {
+const httpApi = {
   list: () => request(),
   create: (fields) => request("", "POST", fields),
   edit: (item, fields) =>
@@ -32,3 +34,6 @@ export const api = {
       version: item.version,
     }),
 };
+
+// Vite resolves this at build time. Production and development always use Express.
+export const api = import.meta.env.MODE === "showcase" ? browserDemo : httpApi;
