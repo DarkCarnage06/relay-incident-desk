@@ -10,8 +10,8 @@ test("HTTP to real MongoDB: persistence, replay, stale writes and ordering", asy
     process.env.TEST_MONGODB_URI || "mongodb://127.0.0.1:27017/relay_tests";
   const client = new MongoClient(uri, { serverSelectionTimeoutMS: 5000 });
   const collection = client.db().collection("test_" + randomUUID());
+  await client.connect();
   try {
-    await client.connect();
     const call = await serve(t, mongoStore(collection));
     const { data: first } = await call("", "POST", valid);
     const { data: second } = await call("", "POST", {

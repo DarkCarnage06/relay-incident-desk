@@ -75,12 +75,10 @@ export function createApp(store) {
         .status(409)
         .json({ error: "Duplicate incident ID. Please try again." });
     console.error("Request failed:", error.name);
-    res
-      .status(503)
-      .json({
-        error:
-          "Storage unavailable. Refresh and check the incident before retrying.",
-      });
+    res.status(503).json({
+      error:
+        "Storage unavailable. Refresh and check the incident before retrying.",
+    });
   });
   return app;
 }

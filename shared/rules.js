@@ -46,4 +46,4 @@ export const updateFields = z.strictObject({
 export const incidentId = z.string().regex(/^INC-[0-9A-F]{4,8}$/);
 export const isResolved = (incident) => incident.status === "Resolved";
 export const nextStages = (status) =>
-  isResolved({ status }) ? ["Investigating"] : stages;
+  status === "Resolved" ? ["Investigating"] : stages;
