@@ -115,6 +115,92 @@ test("two browser tabs preserve a draft across a version conflict", async ({
   );
 });
 
+test("review stale details without losing a draft or overwriting another editor", async ({
+  desk,
+  context,
+}) => {
+  const other = await context.newPage();
+  await other.goto(desk.url());
+  await button(other, "Edit").click();
+  const draft = other.getByRole("dialog");
+  await draft
+    .getByLabel("Description")
+    .fill("Timeouts affect card payments only.");
+  await draft.getByLabel("Title").fill("Checkout timeouts");
+  await button(desk, "Edit").click();
+  const first = desk.getByRole("dialog");
+  await first.getByLabel("Owner").selectOption("Sofia Chen");
+  await first.getByLabel("Title").fill("Card payments failing");
+  await button(first, "Save changes").click();
+  await expect(detail(desk)).toContainText("Sofia Chen");
+  await button(draft, "Save changes").click();
+  await expect(draft.getByRole("alert")).toContainText("Someone updated");
+  await expect(draft.getByLabel("Description")).toHaveValue(
+    "Timeouts affect card payments only.",
+  );
+  await other.route("**/api/incidents", (route) => route.abort(), { times: 1 });
+  await button(draft, "Review changes").click();
+  await expect(draft.getByRole("alert")).toContainText("Could not load");
+  await expect(draft.getByLabel("Title")).toHaveValue("Checkout timeouts");
+  await button(draft, "Review changes").click();
+  await expect(
+    draft.getByText("Card payments failing", { exact: true }),
+  ).toBeVisible();
+  await expect(
+    draft.getByText("Checkout timeouts", { exact: true }),
+  ).toBeVisible();
+  await button(draft, "Use saved").click();
+  await expect(draft.getByLabel("Owner")).toHaveValue("Sofia Chen");
+  await expect(draft.getByLabel("Title")).toHaveValue("Card payments failing");
+  await expect(draft.getByLabel("Description")).toHaveValue(
+    "Timeouts affect card payments only.",
+  );
+  await button(draft, "Save changes").click();
+  await expect(draft).toHaveCount(0);
+  await desk.reload();
+  await expect(detail(desk)).toContainText(
+    "Timeouts affect card payments only.",
+  );
+  await expect(detail(desk)).toContainText("Card payments failing");
+  await expect(detail(desk)).toContainText("Sofia Chen");
+});
+
+test("review can repeat after another edit and matching values need no write", async ({
+  desk,
+  context,
+}) => {
+  const other = await context.newPage();
+  await other.goto(desk.url());
+  await other.setViewportSize({ width: 320, height: 740 });
+  await button(other, /Elevated checkout/).click();
+  await button(other, "Edit").click();
+  const draft = other.getByRole("dialog");
+  await draft.getByLabel("Title").fill("X".repeat(100));
+  const rename = async (title) => {
+    await button(desk, "Edit").click();
+    await desk.getByRole("dialog").getByLabel("Title").fill(title);
+    await button(desk, "Save changes").click();
+    await expect(desk.locator("#detail-title")).toHaveText(title);
+  };
+  await rename("First change");
+  await button(draft, "Save changes").click();
+  await button(draft, "Review changes").click();
+  await expect(button(draft, "Keep mine")).toBeVisible();
+  expect(await draft.evaluate((d) => d.scrollWidth <= d.clientWidth)).toBe(
+    true,
+  );
+  await button(draft, "Keep mine").click();
+  await expect(draft.getByLabel("Title")).toHaveValue("X".repeat(100));
+  await rename("X".repeat(100));
+  await button(draft, "Save changes").click();
+  await button(draft, "Review changes").click();
+  await button(draft, "Done").click();
+  await expect(draft).toHaveCount(0);
+  await expect(
+    detail(other).getByRole("heading", { name: "Timeline 5" }),
+  ).toBeVisible();
+});
+
 test("failed fetch exposes retry without destroying the visible queue", async ({
   desk,
 }) => {

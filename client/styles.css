@@ -782,6 +782,32 @@ dialog h2 {
   gap: 16px;
   margin-top: 18px;
 }
+.editFields {
+  padding: 0;
+  margin-inline: 0;
+  border: 0;
+  min-width: 0;
+}
+.compare,
+.reviewNote {
+  border-radius: 10px;
+  padding: 12px 14px;
+  background: var(--light);
+  min-width: 0;
+}
+.compare:first-of-type,
+.reviewNote {
+  color: #303384;
+  background: var(--tint);
+}
+.compare p {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  margin: 6px 0 12px;
+}
+.compare .outline {
+  width: 100%;
+}
 .select {
   position: relative;
   display: block;

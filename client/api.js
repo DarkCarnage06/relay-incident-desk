@@ -16,9 +16,11 @@ async function request(path = "", method = "GET", body) {
   }
   const data = await response.json().catch(() => null);
   if (!response.ok || !data) {
-    throw new Error(
+    const error = new Error(
       data?.error || "Relay returned an unexpected response. Try refreshing.",
     );
+    error.status = response.status;
+    throw error;
   }
   return data;
 }

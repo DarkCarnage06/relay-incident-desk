@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import { MongoClient } from "mongodb";
 import { mongoStore } from "../server/store.js";
+import { reviseIncident } from "../server/domain.js";
 import { serve, valid } from "./http.js";
 
 test("HTTP to real MongoDB: persistence, replay, stale writes and ordering", async (t) => {
@@ -53,6 +54,27 @@ test("HTTP to real MongoDB: persistence, replay, stale writes and ordering", asy
         [first._id, second._id],
       );
       assert.equal(list[0].version, 2);
+      await t.test(
+        "only one simultaneous replacement of the same snapshot succeeds",
+        async () => {
+          const base = list[1];
+          const store = mongoStore(collection);
+          const edits = ["Editor A", "Editor B"].map((title) =>
+            reviseIncident(base, { ...valid, title, version: base.version }),
+          );
+          const results = await Promise.all(
+            edits.map((edit) => store.replace(edit, base.version)),
+          );
+          assert.equal(results.filter(Boolean).length, 1);
+          const winner = await other
+            .db()
+            .collection(collection.collectionName)
+            .findOne({ _id: second._id });
+          assert.equal(winner.version, base.version + 1);
+          assert.equal(winner.title, edits[results.indexOf(true)].title);
+          assert.equal(winner.events.length, base.events.length + 1);
+        },
+      );
     } finally {
       await other.close();
     }

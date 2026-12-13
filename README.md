@@ -33,6 +33,10 @@ Open [http://127.0.0.1:4300](http://127.0.0.1:4300). **Demo workspace** starts E
 3. Try posting the old draft from the second tab. Relay rejects the stale write. Use **Refresh** in the error message to recover the latest version and keep the draft. Review the new state before choosing whether to reopen.
 4. Check **Services** to see the remaining active incidents, then **Activity** to trace updates across services.
 
+### Try competing edits
+
+Open the same incident in two tabs and select **Edit** in both. Change the title and owner in the first tab. Enter a different title and a new description in the second. Save the first tab, then the second. Select **Review changes** in the second tab. Pick **Keep mine** or **Use saved** for the title. The form retains the new owner and description. Check the form and save. If another edit has arrived, the same review runs again.
+
 ## Run with MongoDB
 
 Install Docker with Compose or use an existing MongoDB server. Stop the demo process first. If using Docker, this command starts MongoDB 8 on the loopback interface with a named volume.
@@ -92,32 +96,34 @@ Errors use an `error` string. Important responses include 400 for bad input, 404
 
 | Command | Coverage |
 | --- | --- |
-| `npm test` | Seven HTTP tests cover lifecycle, invalid input, malformed requests, stale forms, simultaneous writes, storage failure and example ordering. |
-| `npm run test:mongo` | One real MongoDB test checks persisted BSON dates, version matching, ordering and a second client read. It creates and removes a uniquely named collection in `relay_tests`. Override the URI with the environment variable `TEST_MONGODB_URI` for a dedicated test database. |
+| `npm test` | Seven HTTP tests exercise validation, state transitions, malformed messages, stale requests, simultaneous writes, failures and sample data. Two unit tests check the [three-way merge](tests/merge.test.js). |
+| `npm run test:mongo` | A MongoDB integration test and its concurrency subtest check BSON dates, ordering, persistence, stale writes and competing replacements from one snapshot. The fixture creates and drops a uniquely named collection in `relay_tests`. Set `TEST_MONGODB_URI` for a dedicated test database. |
 | `npx playwright install chromium` | Downloads the browser once. |
-| `npm run build` followed by `npm run test:e2e` | Seven Chromium tests cover creation through reopening, search and filters, concurrent tabs, network recovery, narrow screens, draft recovery and axe checks against isolated Express servers. An eighth test builds the public demo and verifies that changes persist, conflicting edits are caught, separate browser profiles stay isolated and reset works. |
+| `npm run build` followed by `npm run test:e2e` | Nine Chromium tests use isolated Express servers to verify the lifecycle, search, filters, draft recovery, simultaneous edits, mobile layout and accessibility. A tenth tests the public build, including per-browser isolation and reset during an edit. |
 
 ### Bugs caught during development
 
 - Navigating away from a record discarded an unfinished note. The composer now reads a tab-scoped draft by incident ID and removes it after a successful post. The mobile test switches between records and reloads the page.
 - Refreshing on a narrow screen could open the first incident without a selection. The queue now stays visible until an incident is chosen.
 - A stale form could lose its note during conflict recovery. Refreshing now retains the note and resets the proposed action to match the updated record.
+- After a concurrent details edit, the error suggested refreshing the page, which discarded the form. The editor now loads the latest version in place. It asks only about fields changed to different values by both editors. Choosing a value never submits it automatically.
 
 ## AI development experience
 
-OpenAI Codex assisted with planning, implementation, debugging, tests and documentation. [CodeZero AI IDE (Code0)](https://marketplace.visualstudio.com/items?itemName=frigga.code0) was used in VS Code for local code navigation and revision review. The following entries cover the extension features actually used. Its authenticated AI chat and team index were unavailable, so no generated code or recommendations are attributed to those features.
+OpenAI Codex assisted with implementation, testing and documentation. The [CodeZero VS Code extension (Code0)](https://marketplace.visualstudio.com/items?itemName=frigga.code0) supported two stages. The initial submission used its local Files and Inline Blame features. A follow-up on 13 December used authenticated CodeZero chat with OpenRouter to review, implement and test conflict recovery. The team graph was not needed.
 
-| Code0 activity | What it helped inspect | Independent verification and outcome |
+| Development activity | How Code0 helped | Verification and outcome |
 | --- | --- | --- |
-| Trace request validation | Used the local Files tree to follow `server/app.js` into `shared/rules.js` and compare accepted inputs with the fields controlled by the server. | Sent invalid choices, blank strings and extra properties through HTTP. Requests returned 400 and no documents were created. |
-| Review database writes | Opened `server/store.js` through Files to compare the MongoDB replacement filter with the memory implementation. | Forced concurrent requests to share the same version and tested stale replacement against MongoDB. Only one concurrent write succeeded. |
-| Check the draft fix | Used CodeZero’s Toggle Inline Blame in `Details.jsx` to distinguish the earlier stage rendering from the new draft-handling code. | Compared the working changes with Git and tested a stale draft in two browser tabs. The note survived refresh. |
-| Review regression coverage | Used the local change markers and Files tree to inspect `App.jsx`, `Details.jsx` and the accompanying changes in `tests/workflow.spec.js`. | Ran the mobile Back, view switching and reload test. The draft stayed attached to the original incident and cleared after posting. |
+| Trace input validation | The local Files view connected the Express routes with the shared Zod schemas. | HTTP tests sent invalid choices, blank fields and extra properties. The API returned 400 without creating records. |
+| Debug disappearing update notes | Local change markers and Inline Blame helped separate the new draft code from the existing timeline and locate its browser tests. | The [mobile regression](tests/workflow.spec.js) navigates between incidents, reloads and posts. Only the submitted note is cleared. |
+| Recover a stale details form | Chat read the editor, app and Express routes. It identified that a page reload could lose edits. Its sketch assumed an absent single-record API and suggested matching error strings. Follow-up snippets preserved the HTTP status in the [HTTP](client/api.js) and [browser](client/showcase.js) adapters. | The two-tab test first failed at the missing review action. The [editor](client/Editor.jsx) now handles 409, uses the existing list refresh and checks record identity. Failed refreshes preserve the draft. A reset sample cannot receive edits from its previous incarnation. |
+| Merge changed fields | Chat proposed comparing the original, draft and latest versions. The first helper dropped a change made only in the draft. The [corrected helper](client/merge.js) keeps those edits and isolates conflict metadata from the strict request body. | Unit tests cover local changes, remote changes, equal edits and true conflicts. Browser tests exercise both choices, repeat conflicts and closing without a redundant write. |
+| Check the MongoDB write guard | Chat reviewed the store and database fixture and suggested issuing two replacements from the same version using `Promise.all`. | The [integration test](tests/mongo.integration.js) builds valid edits using the domain function and reads the result from a second client. One write wins, the version increases once and exactly one event is added. |
 
 ## Scope and limitations
 
 - This is a local shared workspace without authentication, authorization or tenant separation. Keep it on loopback and use fictional data. Owner names and services are fixed choices.
 - The client fetches the full queue. Another operator’s changes appear on refresh or when a conflict is detected. For large teams, add pagination, per-incident detail reads and server-sent updates.
 - Each incident is limited to 200 timeline entries, including the opening report. An archive or separate event collection would suit long-running incidents. There is no hard delete.
-- Draft notes use browser session storage when available. They are local to a browser tab. Only submitted updates reach MongoDB. The application does not ingest alerts or page responders.
+- Draft notes use browser session storage when available. They are local to a browser tab. Detail edits stay in the open dialog until saved. Closing it or reloading the page discards those edits. Only submitted updates reach MongoDB in database mode. The application does not ingest alerts or page responders.
 - Browser coverage is Chromium only. Automated accessibility checks cover selected screens and do not replace manual assistive technology testing.

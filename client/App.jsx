@@ -66,6 +66,7 @@ export default function App() {
         setSelected("");
         updateLocation();
       }
+      return keep ?? null;
     } catch (e) {
       if (request === generation.current) setError(e.message);
     } finally {
@@ -357,6 +358,7 @@ export default function App() {
           <Editor
             close={() => setDialog(null)}
             incident={dialog === "new" ? null : dialog}
+            refresh={refresh}
             saved={saved}
           />
         )

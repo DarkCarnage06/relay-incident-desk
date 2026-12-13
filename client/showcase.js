@@ -42,10 +42,13 @@ function change(item, fields, schema) {
       !current ||
       current.version !== item.version ||
       current.createdAt !== item.createdAt
-    )
-      throw new Error(
+    ) {
+      const error = new Error(
         "Someone updated this incident. Refresh and review the latest version.",
       );
+      error.status = 409;
+      throw error;
+    }
     const input = schema.parse({ ...fields, version: item.version });
     return save(reviseIncident(current, input), rows);
   });
